@@ -126,6 +126,13 @@ function addQuestions(arr){
 }
 BANK.forEach(function(q){q.id=String(q.id)});
 (function(){var e=DB.extra||[];DB.extra=[];addQuestions(e)})();
+/* ربط الأسئلة بالدروس (حسب ترتيب الدروس في الوحدة) */
+var LESSON_Q={"sci-1":[["q003","q005","q007"],["q001","q004","q008","q009"],["q002","q006","q010","q011","q012"]],"sci-2":[["q013","q015","q017","q018","q020"],["q014","q016","q019","q021"]],"sci-3":[["q025","q026"],["q027","q028"],["q022","q023","q024","q029","q030"]],"sci-4":[["135","137","138","142"],["136","139","140","141","143"],[]],"sci-5":[["144","147","149","151","152"],["145","146","148","150"]],"sci-6":[["155","158","159","160"],["153","154","156","157","161"]],"sci-7":[["162","163","165","166","167","168","169","170"],["164"]],"sci-8":[["171","172","173","174","175","176","177","178","179"]],"sci-9":[["180","181","182","184","185","186","187","188"],["183"]],"sci-10":[["189","190","191","192","193","194","195","196","197"],[]],"math-1":[["q031","q032","q036"],["q033","q037"],["q034","q035","q037"],["q038","q039"]],"math-2":[[],["q041","q044"],["q042","q043"],["q045","q046","q047"],["q040","q045"]],"math-3":[["q048","q054"],["q051","q053"],["q049","q050","q055"],["q052","q054"]],"math-4":[["q107","q108","q110","q111","q113","q114"],["q109","q112"],[]],"math-5":[["q115","q118"],["q116","q117","q119","q120","q121"],[]],"math-6":[["q122"],["q123","q124","q125","q127"],["q126","q128"]],"math-7":[["q129","q134"],["q130","q131","q133","q134"],["q132"]],"eng-1":[["q089","q090","q091","q092"],["q096","q097","q098","q099","q100","q101","q102","q104","q105","q106"],[],[]],"eng-2":[["q172","q173","q174","q175","q176","q177","q178","q179"],[],[],[]],"eng-3":[["q181","q182","q185","q186","q187"],["q183","q184","q188","q189"],[],["q190"]],"eng-4":[["q192","q193","q195","q196","q197","q199"],[],[],[]],"eng-6":[["q211","q212","q215","q216","q217"],["q213","q214","q218","q219","q220"],[]],"soc-1":[["q056","q057","q065","q068","q069","q070","q072","q073","q082","q083","q084"],["q058","q059","q060","q061","q063","q064","q066","q071","q086"],["q062","q067","q077","q078"],["q074","q075","q076","q079","q080","q081","q085","q087","q088"]],"soc-2":[["q135","q139","q145","q154"],["q140","q143","q144","q146","q149","q152","q155"],["q147","q148","q153"],["q136","q138","q141","q142","q150","q151","q156"]],"soc-3":[["q157","q161","q169"],["q159","q165"],["q158","q160","q162","q164","q167"],["q163","q166"]]};
+var LESSON_TAGS={"ar-1":[[],["نص الوقت"],["نص اتخاذ القرارات","اصنع قرارك"],["إلى الشباب"]],"ar-2":[["من هم الناجحون"],["قوة الكلمات"],["سر القوة والنجاح"],["بناة المجد"]],"ar-3":[["من الخيال إلى الواقع"],["من وراء الكاميرا"],["رحلة إلى المستقبل"],["سعادة الأوطان"]]};
+function lessonQs(sub,unit,i){
+  var key=sub+'-'+unit,ids=(LESSON_Q[key]||[])[i]||[],tags=(LESSON_TAGS[key]||[])[i]||[];
+  return BANK.filter(function(q){return q.sub===sub&&q.unit===unit&&(ids.indexOf(q.id)>=0||tags.some(function(t){return String(q.lesson).replace(/^نص /,'').indexOf(t.replace(/^نص /,''))===0}))});
+}
 var ORD=['الأول','الثاني','الثالث','الرابع','الخامس','السادس'];
 function ordOf(n){for(var i=0;i<ORD.length;i++)if(n.indexOf('الدرس '+ORD[i])===0)return i;return 99}
 CATALOG.subjects.forEach(function(s){s.units.forEach(function(u){
@@ -233,7 +240,7 @@ function vUnit(){
   var s=subById(view.sub),u=unitOf(view.sub,view.unit);if(!s||!u)return go({name:'subjects'});
   var qn=qsFor(s.id,view.unit).filter(function(q){return q.type!=='written'}).length;
   var h='<div class="card"><h2>'+esc(u.name)+'</h2><p class="muted">'+esc(s.name)+' · '+u.lessons.length+' دروس</p><div class="row"><button class="b w" id="back">رجوع للمادة</button>'+(qn?'<button class="b" id="ut">اختبر الوحدة ('+qn+' سؤال)</button>':'')+'</div></div>';
-  h+='<div class="card"><h2>الدروس</h2>'+(u.lessons.length?u.lessons.map(function(l,i){return '<div class="lessonrow" data-l="'+i+'"><div class="n">'+esc(l.name)+'</div><div class="muted">'+l.res.length+' ملف</div></div>'}).join(''):'<p class="muted">مفيش دروس مقسمة هنا، استخدم ملفات الوحدة تحت.</p>')+'</div>';
+  h+='<div class="card"><h2>الدروس</h2>'+(u.lessons.length?u.lessons.map(function(l,i){return '<div class="lessonrow" data-l="'+i+'"><div class="n">'+esc(l.name)+'</div><div class="muted">'+l.res.length+' ملف'+(function(c){return c?' · '+c+' سؤال':''})(lessonQs(s.id,view.unit,i).filter(function(q){return q.type!=='written'}).length)+'</div></div>'}).join(''):'<p class="muted">مفيش دروس مقسمة هنا، استخدم ملفات الوحدة تحت.</p>')+'</div>';
   if(u.res&&u.res.length)h+='<div class="card"><h2>ملفات الوحدة</h2>'+u.res.map(resRow).join('')+'</div>';
   $('app').innerHTML=h;
   [].forEach.call(document.querySelectorAll('[data-l]'),function(b){b.onclick=function(){go({name:'lesson',sub:s.id,unit:view.unit,lesson:Number(b.dataset.l)})}});
@@ -245,13 +252,18 @@ function vLesson(){
   var s=subById(view.sub),u=unitOf(view.sub,view.unit);if(!s||!u)return go({name:'subjects'});
   var l=u.lessons[view.lesson];if(!l)return go({name:'unit',sub:s.id,unit:view.unit});
   var vid=l.res.filter(function(r){return r.kind==='video'})[0];
-  var h='<div class="card"><h2>'+esc(l.name)+'</h2><p class="muted">'+esc(u.name)+'</p><div class="row"><button class="b w" id="back">رجوع للوحدة</button><button class="b" id="lt">اختبر في الوحدة</button></div></div>';
+  var lq=lessonQs(s.id,view.unit,view.lesson).filter(function(q){return q.type!=='written'}).map(function(q){return q.id});
+  var h='<div class="card"><h2>'+esc(l.name)+'</h2><p class="muted">'+esc(u.name)+'</p><div class="row"><button class="b w" id="back">رجوع للوحدة</button>'+
+    (lq.length?'<button class="b" id="lp">تدريب على الدرس ('+lq.length+')</button><button class="b" id="le">امتحان الدرس</button>':'')+
+    '<button class="b w" id="lt">اختبر في الوحدة</button></div>'+(lq.length?'':'<p class="muted" style="margin-bottom:0">لسه مفيش أسئلة خاصة بالدرس ده، تقدر تختبر في الوحدة كلها.</p>')+'</div>';
   var others=l.res.filter(function(r){return r.kind!=='video'});
   if(others.length)h+='<div class="card"><h2>ملفات الدرس</h2>'+others.map(resRow).join('')+'</div>';
   if(vid)h+='<div class="card"><h2>فيديو الدرس</h2><iframe class="vid" src="'+fileUrl(vid)+'" allow="autoplay; fullscreen" allowfullscreen></iframe><p class="muted">لو الفيديو مش ظاهر، <a href="'+openUrl(vid)+'" target="_blank">افتحه من درايف</a>.</p></div>';
   $('app').innerHTML=h;
   [].forEach.call(document.querySelectorAll('[data-open]'),function(b){b.onclick=function(){window.open('https://drive.google.com/file/d/'+b.dataset.open+'/view','_blank')}});
   $('back').onclick=function(){go({name:'unit',sub:s.id,unit:view.unit})};
+  function lessonTest(mode){startTest({sub:s.id,unit:view.unit,ids:lq,mode:mode,count:10,mins:0,label:l.name})}
+  if($('lp')){$('lp').onclick=function(){lessonTest('practice')};$('le').onclick=function(){lessonTest('exam')}}
   $('lt').onclick=function(){startTest({sub:s.id,unit:view.unit,mode:'exam',count:10,mins:15,label:u.name})};
 }
 
@@ -332,6 +344,7 @@ function startTest(opt){
     if(opt.sub&&q.sub!==opt.sub)return false;
     if(opt.unit&&q.unit!==opt.unit)return false;
     if(opt.type&&q.type!==opt.type)return false;
+    if(opt.ids&&opt.ids.indexOf(q.id)<0)return false;
     if(q.type==='written'&&opt.includeWritten!==true)return false;
     return true;
   });
