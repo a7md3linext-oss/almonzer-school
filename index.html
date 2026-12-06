@@ -174,7 +174,7 @@ function hashToView(){
   var h=(location.hash||'').replace(/^#\/?/,'');
   if(!h)return {name:'home'};
   var p=h.split('/');
-  var tabs={subjects:1,bank:1,test:1,reports:1,data:1,name:1};
+  var tabs={subjects:1,bank:1,test:1,reports:1,name:1};
   if(tabs[p[0]])return {name:p[0]};
   var s=subById(p[0]);if(!s)return {name:'home'};
   if(p.length===1)return {name:'subject',sub:s.id};
@@ -202,7 +202,7 @@ function render(){
   var tabs=[['home','الرئيسية'],['subjects','المواد'],['bank','بنك الأسئلة'],['test','اختبار'],['reports','نتائجي']];
   $('nav').innerHTML=tabs.map(function(t){return '<button class="'+(view.name===t[0]?'on':'')+'" data-t="'+t[0]+'">'+t[1]+'</button>'}).join('');
   [].forEach.call($('nav').children,function(b){b.onclick=function(){if(test&&test.running&&!confirm('الاختبار شغال، تخرج منه؟'))return;go({name:b.dataset.t})}});
-  var f={home:vHome,subjects:vSubjects,subject:vSubject,unit:vUnit,lesson:vLesson,bank:vBank,test:vTest,quiz:vQuiz,result:vResult,reports:vReports,data:vData,name:vName}[view.name]||vHome;
+  var f={home:vHome,subjects:vSubjects,subject:vSubject,unit:vUnit,lesson:vLesson,bank:vBank,test:vTest,quiz:vQuiz,result:vResult,reports:vReports,name:vName}[view.name]||vHome;
   if(view.name==='lesson'&&(!DB.last||DB.last.sub!==view.sub||DB.last.unit!==view.unit||DB.last.lesson!==view.lesson)){DB.last={sub:view.sub,unit:view.unit,lesson:view.lesson};saveDB()}
   f();
   a11y();
@@ -580,43 +580,17 @@ function vReports(){
   h+='<div class="card"><h2>أكثر الأسئلة خطأً</h2>'+(weak.length?'<table>'+weak.map(function(x){return '<tr><td>'+esc(x.q.q)+'</td><td class="muted">'+x.w+'/'+x.n+'</td></tr>'}).join('')+'</table>':'<p class="muted">مفيش أخطاء مسجلة.</p>')+'</div>';
   h+='<div class="card"><h2>سجل المحاولات</h2><table><tr><th>التاريخ</th><th>الاختبار</th><th>النتيجة</th><th>الوقت</th></tr>';
   a.slice().reverse().slice(0,30).forEach(function(x){h+='<tr><td>'+new Date(x.date).toLocaleString('ar-EG')+'</td><td>'+esc(x.label||'')+'</td><td>'+x.percent+'% ('+x.right+'/'+x.count+')</td><td>'+fmt(x.seconds)+'</td></tr>'});
-  h+='</table><div class="row" style="margin-top:10px"><button class="b w" id="csv">تصدير CSV</button><button class="b g" id="data">نسخة احتياطية</button><button class="b r" id="clr">مسح السجل</button></div></div>';
+  h+='</table><div class="row" style="margin-top:10px"><button class="b w" id="csv">تصدير CSV</button><button class="b r" id="clr">مسح السجل</button></div></div>';
   $('app').innerHTML=h;
   $('csv').onclick=function(){
     var rows=[['date','student','label','percent','right','count','points','total','seconds']].concat(a.map(function(x){return [x.date,x.student||'',x.label||'',x.percent,x.right,x.count,x.earned,x.total,x.seconds]}));
     dl('results.csv','\ufeff'+rows.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(',')}).join('\n'),'text/csv');
   };
-  $('data').onclick=function(){go({name:'data'})};
   $('clr').onclick=function(){if(confirm('مسح كل المحاولات والإحصائيات؟')){DB.attempts=[];DB.stats={};saveDB();render()}};
 }
 
 /* ============ البيانات ============ */
 function dl(name,text,type){var b=new Blob([text],{type:type+';charset=utf-8'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},1500)}
-function vData(){
-  $('app').innerHTML='<div class="card"><h2>نسخة احتياطية</h2><p class="muted">نزّل ملف JSON فيه نتائجك وإحصائياتك (والأسئلة كمان) وارفعه في أي وقت أو على جهاز تاني.</p><button class="b" id="exp">تنزيل نسخة</button></div>'+
-  '<div class="card"><h2>استيراد</h2><input type="file" id="file" accept=".json"><label class="opt"><input type="radio" name="m" value="merge" checked> إضافة للموجود</label><label class="opt"><input type="radio" name="m" value="replace"> استبدال كل شيء</label><button class="b" id="imp">استيراد</button></div>'+
-  '<details class="card"><summary><b>للمعلم: إضافة أسئلة جديدة</b></summary><p class="muted">لو عندك ملف أسئلة بصيغة JSON (نفس صيغة البنك) تقدر تستوردها هنا، والمنصة هتستخدمها في الاختبارات على طول.</p><input type="file" id="qfile" accept=".json"><button class="b" id="qimp">استيراد أسئلة</button></details>';
-  $('exp').onclick=function(){dl('platform-backup.json',JSON.stringify({db:DB,bank:BANK},null,1),'application/json')};
-  $('imp').onclick=function(){
-    var f=$('file').files[0];if(!f){alert('اختار ملف');return}
-    var rd=new FileReader();rd.onload=function(){
-      try{var d=JSON.parse(rd.result);
-        if(document.querySelector('input[name=m]:checked').value==='replace'){if(!confirm('هتستبدل كل نتائجك الحالية على الجهاز بمحتوى الملف. نزّلت نسخة احتياطية؟ تكمّل؟'))return;if(d.db&&Array.isArray(d.db.attempts)){DB=d.db;DB.stats=DB.stats||{};delete DB.current}addQuestions((DB.extra||[]).concat(d.bank||[]))}
-        else{if(d.db){var seen={};DB.attempts.forEach(function(x){seen[x.id]=1});DB.attempts=DB.attempts.concat((d.db.attempts||[]).filter(function(x){return !seen[x.id]}));DB.stats=Object.assign({},d.db.stats||{},DB.stats);if(!DB.student&&d.db.student)DB.student=d.db.student}if(d.bank){addQuestions(d.bank)}}
-        saveDB();alert('تم الاستيراد');go({name:'home'});
-      }catch(e){alert('ملف غير صالح')}
-    };rd.readAsText(f);
-  };
-  $('qimp').onclick=function(){
-    var f=$('qfile').files[0];if(!f){alert('اختار ملف');return}
-    var rd=new FileReader();rd.onload=function(){
-      try{var d=JSON.parse(rd.result),arr=d.questions||d;if(!Array.isArray(arr))throw 0;
-        var added=addQuestions(arr);
-        alert('تمت إضافة '+added+' سؤال');render();
-      }catch(e){alert('ملف غير صالح')}
-    };rd.readAsText(f);
-  };
-}
 try{var _hv=hashToView();if(_hv.name!=='home'||location.hash)view=_hv;}catch(e){}
 window.addEventListener('hashchange',function(){if(test&&test.running)return;var v=hashToView();if(JSON.stringify(v)!==JSON.stringify(view)){if(tick){clearInterval(tick);tick=null}test=null;view=v;render();window.scrollTo(0,0)}});
 try{history.replaceState({v:view},'',viewToHash(view))}catch(e){}
