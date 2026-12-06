@@ -83,6 +83,7 @@ button:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:3px solid 
 button,.b,select,input:not([type=radio]):not([type=checkbox]){min-height:40px}.chip{min-height:32px;padding:6px 12px}nav button{min-height:40px}
 .pill,.muted{font-size:12px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+details.card>summary{cursor:pointer;list-style:none;min-height:40px;display:flex;align-items:center}details.card[open]>summary{margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -202,6 +203,7 @@ function render(){
   $('nav').innerHTML=tabs.map(function(t){return '<button class="'+(view.name===t[0]?'on':'')+'" data-t="'+t[0]+'">'+t[1]+'</button>'}).join('');
   [].forEach.call($('nav').children,function(b){b.onclick=function(){if(test&&test.running&&!confirm('الاختبار شغال، تخرج منه؟'))return;go({name:b.dataset.t})}});
   var f={home:vHome,subjects:vSubjects,subject:vSubject,unit:vUnit,lesson:vLesson,bank:vBank,test:vTest,quiz:vQuiz,result:vResult,reports:vReports,data:vData,name:vName}[view.name]||vHome;
+  if(view.name==='lesson'&&(!DB.last||DB.last.sub!==view.sub||DB.last.unit!==view.unit||DB.last.lesson!==view.lesson)){DB.last={sub:view.sub,unit:view.unit,lesson:view.lesson};saveDB()}
   f();
   a11y();
 }
@@ -218,15 +220,18 @@ function a11y(){
 /* ============ الرئيسية ============ */
 function vHome(){
   var a=DB.attempts,avg=a.length?Math.round(a.reduce(function(s,x){return s+x.percent},0)/a.length):0;
-  var autoCount=BANK.filter(function(q){return q.type!=='written'}).length;
-  var h='<div class="card"><h2>أهلًا'+(DB.student?' '+esc(DB.student):'')+'</h2>'+
-   '<div class="row" style="gap:8px">'+
-   '<div class="stat"><b>'+CATALOG.subjects.length+'</b><span>مواد</span></div>'+
-   '<div class="stat"><b>'+autoCount+'</b><span>سؤال قابل للتصحيح الآلي</span></div>'+
-   '<div class="stat"><b>'+a.length+'</b><span>محاولاتك</span></div>'+
-   '<div class="stat"><b>'+avg+'%</b><span>متوسط درجاتك</span></div></div>'+
-   '<div class="row" style="margin-top:12px"><button class="b" id="startQuick">ابدأ امتحان سريع</button> <button class="b w" id="setName">اكتب اسمك</button></div>'+
-   '<p class="muted" style="margin-bottom:0">كل مادة فيها الوحدات والدروس مرتبة: فيديو الدرس، شرح الوحدة PDF، الملخص، وامتحانات الوحدة. وبنك الأسئلة يولّد لك اختبارًا جديدًا كل مرة.</p></div>';
+  var first=!DB.student&&!a.length,h='';
+  var last=DB.last&&subById(DB.last.sub)&&unitOf(DB.last.sub,DB.last.unit)&&unitOf(DB.last.sub,DB.last.unit).lessons[DB.last.lesson];
+  if(first){
+    h='<div class="card"><h2>أهلًا بيك في Almonzer</h2><p class="muted">اكتب اسمك وابدأ، أو اختار مادة من تحت.</p>'+
+     '<label for="nm0">اسمك</label><input id="nm0" placeholder="اكتب اسمك" autocomplete="off">'+
+     '<div class="row" style="margin-top:12px"><button class="b" id="saveName">ابدأ</button><button class="b w" id="startQuick">جرّب امتحان سريع</button></div></div>';
+  }else{
+    h='<div class="card"><h2>أهلًا'+(DB.student?' '+esc(DB.student):'')+'</h2>'+
+     (last?'<button class="b" id="cont" style="width:100%">كمّل من: '+esc(last.name.replace(/^(الدرس [^ ]+ - |درس · )/,''))+'</button>':'')+
+     '<div class="row" style="margin-top:10px"><button class="b'+(last?' w':'')+'" id="startQuick">ابدأ امتحان سريع</button>'+(DB.student?'':'<button class="b w" id="setName">اكتب اسمك</button>')+'</div>'+
+     (a.length?'<p class="muted" style="margin:12px 0 0">'+a.length+' محاولة · متوسط درجاتك '+avg+'%</p>':'')+'</div>';
+  }
   if(DB.current&&DB.current.running)h='<div class="card note"><b>عندك اختبار لسه ما خلصش: '+esc(DB.current.label)+'</b><div class="row" style="margin-top:8px"><button class="b" id="res">كمّل الاختبار</button><button class="b w" id="drop">إلغاؤه</button></div></div>'+h;
   h+='<div class="card"><h2>المواد</h2><div class="grid">'+CATALOG.subjects.map(function(s){
     var n=s.units.reduce(function(t,u){return t+u.lessons.length},0);
@@ -236,7 +241,9 @@ function vHome(){
   $('app').innerHTML=h;
   [].forEach.call(document.querySelectorAll('[data-s]'),function(t){t.onclick=function(){go({name:'subject',sub:t.dataset.s})}});
   $('startQuick').onclick=function(){go({name:'test'})};
-  $('setName').onclick=function(){go({name:'name'})};
+  if($('setName'))$('setName').onclick=function(){go({name:'name'})};
+  if($('cont'))$('cont').onclick=function(){go({name:'lesson',sub:DB.last.sub,unit:DB.last.unit,lesson:DB.last.lesson})};
+  if($('saveName'))$('saveName').onclick=function(){var v=$('nm0').value.trim();if(!v){$('nm0').focus();return}DB.student=v;saveDB();render()};
   if($('res')){$('res').onclick=resume;$('drop').onclick=function(){dropCurrent();render()}}
 }
 function vName(){
@@ -588,13 +595,13 @@ function dl(name,text,type){var b=new Blob([text],{type:type+';charset=utf-8'}),
 function vData(){
   $('app').innerHTML='<div class="card"><h2>نسخة احتياطية</h2><p class="muted">نزّل ملف JSON فيه نتائجك وإحصائياتك (والأسئلة كمان) وارفعه في أي وقت أو على جهاز تاني.</p><button class="b" id="exp">تنزيل نسخة</button></div>'+
   '<div class="card"><h2>استيراد</h2><input type="file" id="file" accept=".json"><label class="opt"><input type="radio" name="m" value="merge" checked> إضافة للموجود</label><label class="opt"><input type="radio" name="m" value="replace"> استبدال كل شيء</label><button class="b" id="imp">استيراد</button></div>'+
-  '<div class="card"><h2>إضافة أسئلة جديدة</h2><p class="muted">لو عندك ملف أسئلة بصيغة JSON (نفس صيغة البنك) تقدر تستوردها هنا، والمنصة هتستخدمها في الاختبارات على طول.</p><input type="file" id="qfile" accept=".json"><button class="b" id="qimp">استيراد أسئلة</button></div>';
+  '<details class="card"><summary><b>للمعلم: إضافة أسئلة جديدة</b></summary><p class="muted">لو عندك ملف أسئلة بصيغة JSON (نفس صيغة البنك) تقدر تستوردها هنا، والمنصة هتستخدمها في الاختبارات على طول.</p><input type="file" id="qfile" accept=".json"><button class="b" id="qimp">استيراد أسئلة</button></details>';
   $('exp').onclick=function(){dl('platform-backup.json',JSON.stringify({db:DB,bank:BANK},null,1),'application/json')};
   $('imp').onclick=function(){
     var f=$('file').files[0];if(!f){alert('اختار ملف');return}
     var rd=new FileReader();rd.onload=function(){
       try{var d=JSON.parse(rd.result);
-        if(document.querySelector('input[name=m]:checked').value==='replace'){if(d.db&&Array.isArray(d.db.attempts)){DB=d.db;DB.stats=DB.stats||{};delete DB.current}addQuestions((DB.extra||[]).concat(d.bank||[]))}
+        if(document.querySelector('input[name=m]:checked').value==='replace'){if(!confirm('هتستبدل كل نتائجك الحالية على الجهاز بمحتوى الملف. نزّلت نسخة احتياطية؟ تكمّل؟'))return;if(d.db&&Array.isArray(d.db.attempts)){DB=d.db;DB.stats=DB.stats||{};delete DB.current}addQuestions((DB.extra||[]).concat(d.bank||[]))}
         else{if(d.db){var seen={};DB.attempts.forEach(function(x){seen[x.id]=1});DB.attempts=DB.attempts.concat((d.db.attempts||[]).filter(function(x){return !seen[x.id]}));DB.stats=Object.assign({},d.db.stats||{},DB.stats);if(!DB.student&&d.db.student)DB.student=d.db.student}if(d.bank){addQuestions(d.bank)}}
         saveDB();alert('تم الاستيراد');go({name:'home'});
       }catch(e){alert('ملف غير صالح')}
