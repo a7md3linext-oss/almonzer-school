@@ -16,7 +16,8 @@ header .sub{font-size:12px;opacity:.85}
 .chip{background:#ffffff22;border-radius:99px;padding:3px 12px;font-size:13px;cursor:pointer;border:1px solid #ffffff44}
 nav{display:flex;gap:4px;flex-wrap:wrap;max-width:1000px;margin:8px auto 0}
 nav button{background:transparent;color:#fff;border:0;padding:7px 12px;border-radius:9px;cursor:pointer;font:inherit;font-size:14px}
-nav button.on,nav button:hover{background:var(--p2)}
+nav button:hover{background:var(--p2)}
+nav button.on{background:#fff;color:#0f766e;font-weight:700}
 main{max-width:1000px;margin:14px auto 60px;padding:0 12px}
 .card{background:var(--card);border-radius:14px;padding:14px 16px;margin-bottom:12px;box-shadow:0 1px 4px #00000012}
 .card h2{margin:0 0 8px;font-size:18px}
@@ -79,6 +80,9 @@ input[type=radio]{width:auto;margin:0 0 0 8px;padding:0}
 .chip{color:#fff;font-family:inherit}
 button:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
 @media(max-width:520px){header{padding:8px 10px}header .sub{display:none}nav{flex-wrap:nowrap;overflow-x:auto;margin-top:6px}nav button{white-space:nowrap;flex:1 0 auto}.hrow{flex-wrap:nowrap}}
+button,.b,select,input:not([type=radio]):not([type=checkbox]){min-height:40px}.chip{min-height:32px;padding:6px 12px}nav button{min-height:40px}
+.pill,.muted{font-size:12px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
@@ -199,6 +203,16 @@ function render(){
   [].forEach.call($('nav').children,function(b){b.onclick=function(){if(test&&test.running&&!confirm('الاختبار شغال، تخرج منه؟'))return;go({name:b.dataset.t})}});
   var f={home:vHome,subjects:vSubjects,subject:vSubject,unit:vUnit,lesson:vLesson,bank:vBank,test:vTest,quiz:vQuiz,result:vResult,reports:vReports,data:vData,name:vName}[view.name]||vHome;
   f();
+  a11y();
+}
+function a11y(){
+  [].forEach.call(document.querySelectorAll('#app label:not([for])'),function(l){
+    var n=l.nextElementSibling;
+    if(!l.querySelector('input,select,textarea')&&n){var c=n.matches('input,select,textarea')?n:n.querySelector('input,select,textarea');if(c&&c.id)l.setAttribute('for',c.id)}
+  });
+  var nv=$('nav');if(nv)nv.setAttribute('aria-label','التنقل الرئيسي');
+  [].forEach.call(document.querySelectorAll('iframe:not([title])'),function(f){f.title='فيديو الدرس'});
+  [].forEach.call(document.querySelectorAll('#app [data-a]'),function(){});
 }
 
 /* ============ الرئيسية ============ */
