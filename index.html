@@ -65,7 +65,7 @@ body[data-sub] .bar>i{background:var(--c)}
 .tile small{color:var(--mut);display:block;font-size:12px}
 .b{background:linear-gradient(180deg,#e2b88a,#d4a373);box-shadow:0 5px 0 #a9743f;transition:transform .06s,box-shadow .06s;color:#3b2412;font-weight:700;border:0;padding:9px 16px;border-radius:10px;cursor:pointer;font:inherit;font-size:14px}
 .b:hover{background:linear-gradient(180deg,#e8c39a,#d99c63)}.b:active{transform:translateY(5px);box-shadow:none}
-.b.g{background:linear-gradient(180deg,#dfe6c4,#ccd5ae);box-shadow:0 5px 0 #98a678;color:#3b2a1a}.b.r{background:linear-gradient(180deg,#a9743f,#8a5a2b);box-shadow:0 5px 0 #5e3b1b;color:#fff}.b.w{background:linear-gradient(180deg,#fff,#fefae0);color:var(--p);border:1.5px solid var(--p);box-shadow:0 5px 0 #421454}
+.b.g{background:linear-gradient(180deg,#dfe6c4,#ccd5ae);box-shadow:0 5px 0 #98a678;color:#3b2a1a}.b.r{background:linear-gradient(180deg,#a9743f,#8a5a2b);box-shadow:0 5px 0 #5e3b1b;color:#fff}.b.w{background:linear-gradient(180deg,#fff,#fefae0);color:var(--p);border:1.5px solid var(--p);box-shadow:0 5px 0 #a9743f}
 .b.sm{padding:5px 10px;font-size:13px;border-radius:8px}
 .b:disabled{opacity:.5;cursor:default;box-shadow:none}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
@@ -87,6 +87,10 @@ label{font-weight:bold;display:block;font-size:14px}
 .lessonrow .n{flex:1;font-size:14px}
 iframe{width:100%;border:0;border-radius:12px;background:#000}
 .vid{height:min(56vw,420px)}
+.ytbox{position:relative;width:100%;aspect-ratio:16/9;max-height:420px;border-radius:12px;overflow:hidden;background:#3b2a1a;cursor:pointer;border:2px solid #d4a373;box-shadow:0 5px 0 #a9743f}
+.ytbox img{width:100%;height:100%;object-fit:cover;display:block}
+.ytplay{position:absolute;inset:0;margin:auto;width:68px;height:48px;border-radius:14px;background:#d4a373;color:#3b2412;font-size:24px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 #a9743f;transition:transform .12s}
+.ytbox:hover .ytplay{transform:scale(1.1)}
 .pdf{height:min(75vh,700px);border:1px solid var(--line)}
 .opt{display:block;border:2px solid var(--line);border-radius:12px;padding:11px 13px;margin:8px 0;cursor:pointer;font-weight:normal;background:#fff}
 .opt:hover{border-color:var(--p2)}
@@ -271,6 +275,7 @@ function vHome(){
   }
   if(DB.current&&DB.current.running)h='<div class="card note"><b>عندك اختبار لسه ما خلصش: '+esc(DB.current.label)+'</b><div class="row" style="margin-top:8px"><button class="b" id="res">كمّل الاختبار</button><button class="b w" id="drop">إلغاؤه</button></div></div>'+h;
   h+='<h2 class="sech">المواد</h2><div class="scards">'+CATALOG.subjects.map(function(s){return subjectCard(s)}).join('')+'</div>';
+  h+='<div class="card"><h2>قناتنا على يوتيوب</h2><p class="muted">شروحات ومراجعات ليلة الامتحان لكل المواد.</p>'+ytChannelRow()+'</div>';
   $('app').innerHTML=h;
   bindCards();
   $('startQuick').onclick=function(){go({name:'test'})};
@@ -335,13 +340,40 @@ function vUnit(){
   var qn=qsFor(s.id,view.unit).filter(function(q){return q.type!=='written'}).length;
   var h='<div class="card"><h2>'+esc(u.name)+'</h2><p class="muted">'+esc(s.name)+' · '+u.lessons.length+' دروس</p><div class="row"><button class="b w" id="back">رجوع للمادة</button>'+(qn?'<button class="b" id="ut">اختبر الوحدة ('+qn+' سؤال)</button>':'')+'</div></div>';
   h+='<div class="card"><h2>الدروس</h2>'+(u.lessons.length?u.lessons.map(function(l,i){return '<div class="lessonrow" data-l="'+i+'"><div class="n">'+esc(l.name)+'</div><div class="muted">'+l.res.length+' ملف'+(function(c){return c?' · '+c+' سؤال':''})(lessonQs(s.id,view.unit,i).filter(function(q){return q.type!=='written'}).length)+'</div></div>'}).join(''):'<p class="muted">مفيش دروس مقسمة هنا، استخدم ملفات الوحدة تحت.</p>')+'</div>';
+  var rid=ytFor(s.id+'/'+view.unit+'/rev');
+  if(rid)h+='<div class="card"><h2>مراجعة الوحدة</h2>'+ytBox(rid,'مراجعة '+u.name)+ytChannelRow()+'</div>';
   if(u.res&&u.res.length)h+='<div class="card"><h2>ملفات الوحدة</h2>'+u.res.map(resRow).join('')+'</div>';
-  $('app').innerHTML=h;
+  $('app').innerHTML=h;bindYT();
   [].forEach.call(document.querySelectorAll('[data-l]'),function(b){b.onclick=function(){go({name:'lesson',sub:s.id,unit:view.unit,lesson:Number(b.dataset.l)})}});
   [].forEach.call(document.querySelectorAll('[data-open]'),function(b){b.onclick=function(){window.open('https://drive.google.com/file/d/'+b.dataset.open+'/view','_blank')}});
   $('back').onclick=function(){go({name:'subject',sub:s.id})};
   if($('ut'))$('ut').onclick=function(){startTest({sub:s.id,unit:view.unit,mode:'exam',count:10,mins:15,label:u.name})};
 }
+/* ============ YouTube ============ */
+var YT_CHANNEL='https://www.youtube.com/@Almonzer-G6';
+/* مفتاح الدرس: 'المادة/رقم الوحدة/رقم الدرس (يبدأ من 0)'، ومراجعة الوحدة: 'المادة/رقم الوحدة/rev'.
+   الصق رابط يوتيوب كامل أو الـ ID. مثال: 'sci/1/0':'https://youtu.be/XXXXXXXXXXX' */
+var YT={
+};
+function ytId(x){
+  if(!x)return '';var m=String(x).match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);
+  if(m)return m[1];return /^[\w-]{11}$/.test(x)?x:'';
+}
+function ytFor(key){return ytId(YT[key])}
+function ytBox(id,title){
+  return '<div class="ytbox" data-yt="'+id+'" role="button" tabindex="0" aria-label="تشغيل الفيديو: '+esc(title)+'"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/'+id+'/hqdefault.jpg"><span class="ytplay" aria-hidden="true">▶</span></div>';
+}
+function bindYT(){
+  [].forEach.call(document.querySelectorAll('.ytbox'),function(b){
+    var go1=function(){var f=document.createElement('iframe');f.className='vid';f.title='فيديو الدرس';
+      f.src='https://www.youtube-nocookie.com/embed/'+b.dataset.yt+'?autoplay=1&rel=0&modestbranding=1&hl=ar';
+      f.setAttribute('allow','autoplay; encrypted-media; picture-in-picture; fullscreen');f.setAttribute('allowfullscreen','');
+      b.replaceWith(f);f.focus()};
+    b.onclick=go1;b.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go1()}};
+  });
+}
+function ytChannelRow(){return '<div class="row" style="margin-top:8px"><a class="b sm" href="'+YT_CHANNEL+'?sub_confirmation=1" target="_blank" rel="noopener" style="text-decoration:none;display:inline-block">اشترك في قناة المنذر على يوتيوب</a></div>'}
+
 function vLesson(){
   var s=subById(view.sub),u=unitOf(view.sub,view.unit);if(!s||!u)return go({name:'subjects'});
   var l=u.lessons[view.lesson];if(!l)return go({name:'unit',sub:s.id,unit:view.unit});
@@ -352,8 +384,10 @@ function vLesson(){
     '<button class="b w" id="lt">اختبر في الوحدة</button></div>'+(lq.length?'':'<p class="muted" style="margin-bottom:0">لسه مفيش أسئلة خاصة بالدرس ده، تقدر تختبر في الوحدة كلها.</p>')+'</div>';
   var others=l.res.filter(function(r){return r.kind!=='video'});
   if(others.length)h+='<div class="card"><h2>ملفات الدرس</h2>'+others.map(resRow).join('')+'</div>';
-  if(vid)h+='<div class="card"><h2>فيديو الدرس</h2><iframe class="vid" src="'+fileUrl(vid)+'" allow="autoplay; fullscreen" allowfullscreen></iframe><p class="muted">لو الفيديو مش ظاهر، <a href="'+openUrl(vid)+'" target="_blank">افتحه من درايف</a>.</p></div>';
-  $('app').innerHTML=h;
+  var yid=ytFor(view.sub+'/'+view.unit+'/'+view.lesson);
+  if(yid){h+='<div class="card"><h2>فيديو الدرس</h2>'+ytBox(yid,l.name)+(vid?'<p class="muted">مش بيشتغل؟ <a href="'+openUrl(vid)+'" target="_blank" rel="noopener">افتح النسخة البديلة</a></p>':'')+ytChannelRow()+'</div>'}
+  else if(vid)h+='<div class="card"><h2>فيديو الدرس</h2><iframe class="vid" title="فيديو الدرس" src="'+fileUrl(vid)+'" allow="autoplay; fullscreen" allowfullscreen></iframe><p class="muted">لو الفيديو مش ظاهر، <a href="'+openUrl(vid)+'" target="_blank" rel="noopener">افتحه من هنا</a>.</p>'+ytChannelRow()+'</div>';
+  $('app').innerHTML=h;bindYT();
   [].forEach.call(document.querySelectorAll('[data-open]'),function(b){b.onclick=function(){window.open('https://drive.google.com/file/d/'+b.dataset.open+'/view','_blank')}});
   $('back').onclick=function(){go({name:'unit',sub:s.id,unit:view.unit})};
   function lessonTest(mode){startTest({sub:s.id,unit:view.unit,ids:lq,mode:mode,count:10,mins:0,label:l.name})}
