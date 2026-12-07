@@ -40,7 +40,8 @@ body[data-sub] .lessonrow{border-inline-start:5px solid var(--c)}
 body[data-sub] .lessonrow:hover{border-color:var(--c)}
 body[data-sub] .tag.v{background:var(--c);color:#fff}
 body[data-sub] .bar>i{background:var(--c)}
-.card:has(>.scards){background:#fff;border:2.5px solid #d4a373}
+.sech{margin:18px 4px 12px;font-size:19px;color:#3b2a1a}
+.scards{padding:4px 2px 18px}
 .scards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;perspective:900px;padding:4px 2px 8px;background:none}
 .scard{--c:#802c62;--cd:#3b1030;position:relative;overflow:hidden;border-radius:18px;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;gap:14px;padding:14px 12px 12px;min-height:118px;color:var(--cd);
  background:linear-gradient(145deg,#ffffffb8,#ffffff66);
@@ -58,7 +59,7 @@ body[data-sub] .bar>i{background:var(--c)}
 .scard .sh b{display:block;font-size:17px;line-height:1.4;color:var(--cd)}
 .scard .sh small{display:block;font-size:11px;line-height:1.5;color:var(--cd);opacity:.85}
 .scard .sf{position:relative}
-.scard .sf .b{width:100%;color:#fff;background:linear-gradient(180deg,var(--c),color-mix(in srgb,var(--c) 75%,#000));border:1px solid #ffffff90;box-shadow:0 4px 0 color-mix(in srgb,var(--c) 55%,#000),inset 0 1px 0 #ffffff70;padding:7px 8px;font-size:13px}
+.scard .sf .b{width:100%;color:#3b2412;background:linear-gradient(180deg,#e2b88a,#d4a373);border:0;box-shadow:0 4px 0 #a9743f,inset 0 1px 0 #ffffff80;padding:7px 8px;font-size:13px;font-weight:700}
 .scard .sf .b:active{box-shadow:none;transform:translateY(4px)}
 .tile b{display:block;font-size:16px;margin-bottom:4px}
 .tile small{color:var(--mut);display:block;font-size:12px}
@@ -269,7 +270,7 @@ function vHome(){
      (a.length?'<p class="muted" style="margin:12px 0 0">'+a.length+' محاولة · متوسط درجاتك '+avg+'%</p>':'')+'</div>';
   }
   if(DB.current&&DB.current.running)h='<div class="card note"><b>عندك اختبار لسه ما خلصش: '+esc(DB.current.label)+'</b><div class="row" style="margin-top:8px"><button class="b" id="res">كمّل الاختبار</button><button class="b w" id="drop">إلغاؤه</button></div></div>'+h;
-  h+='<div class="card"><h2>المواد</h2><div class="scards">'+CATALOG.subjects.map(function(s){return subjectCard(s)}).join('')+'</div></div>';
+  h+='<h2 class="sech">المواد</h2><div class="scards">'+CATALOG.subjects.map(function(s){return subjectCard(s)}).join('')+'</div>';
   $('app').innerHTML=h;
   bindCards();
   $('startQuick').onclick=function(){go({name:'test'})};
@@ -304,7 +305,7 @@ function bindCards(){
   });
 }
 function vSubjects(){
-  $('app').innerHTML='<div class="card"><h2>المواد والوحدات</h2><div class="scards">'+CATALOG.subjects.map(function(s){return subjectCard(s)}).join('')+'</div></div>';
+  $('app').innerHTML='<h2 class="sech">المواد والوحدات</h2><div class="scards">'+CATALOG.subjects.map(function(s){return subjectCard(s)}).join('')+'</div>';
   bindCards();
 }
 function resRow(r){
