@@ -25,6 +25,36 @@ main{max-width:1000px;margin:14px auto 60px;padding:0 12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
 .tile{background:#fff;border:1px solid var(--line);border-top:3px solid #9c3e28;border-radius:12px;padding:12px;cursor:pointer;transition:.15s}
 .tile:hover{border-color:var(--p2);transform:translateY(-1px)}
+/* per-subject accent colors (buttons stay brand coral) */
+:root{--c:#9c3e28;--c2:#f6e9e5}
+.tile[data-s=sci],body[data-sub=sci]{--c:#0e7490;--c2:#e0f7fb}
+.tile[data-s=math],body[data-sub=math]{--c:#2563eb;--c2:#e3ecfd}
+.tile[data-s=eng],body[data-sub=eng]{--c:#be185d;--c2:#fde7f1}
+.tile[data-s=soc],body[data-sub=soc]{--c:#b45309;--c2:#fdf0dc}
+.tile[data-s=ar],body[data-sub=ar]{--c:#7c3aed;--c2:#ede9fe}
+.tile[data-s=ict],body[data-sub=ict]{--c:#047857;--c2:#dcf7ec}
+.tile{border-top-color:var(--c);background:linear-gradient(170deg,#fff 45%,var(--c2))}
+.tile:hover{border-color:var(--c);transform:translateY(-1px);box-shadow:0 4px 12px #0001}
+body[data-sub] main>.card:first-child{border-top:5px solid var(--c)}
+body[data-sub] .lessonrow{border-inline-start:5px solid var(--c)}
+body[data-sub] .lessonrow:hover{border-color:var(--c)}
+body[data-sub] .tag.v{background:var(--c);color:#fff}
+body[data-sub] .bar>i{background:var(--c)}
+.scards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.scard{--c:#9c3e28;--c2:#f6e9e5;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 8px #0001,0 1px 0 var(--c);cursor:pointer;display:flex;flex-direction:column;transition:transform .12s,box-shadow .12s}
+.scard:hover{transform:translateY(-2px);box-shadow:0 8px 18px #0002}
+.scard[data-s=sci]{--c:#0e7490;--c2:#e0f7fb}.scard[data-s=math]{--c:#2563eb;--c2:#e3ecfd}.scard[data-s=eng]{--c:#be185d;--c2:#fde7f1}.scard[data-s=soc]{--c:#b45309;--c2:#fdf0dc}.scard[data-s=ar]{--c:#7c3aed;--c2:#ede9fe}.scard[data-s=ict]{--c:#047857;--c2:#dcf7ec}
+.scard .sh{background:var(--c);color:#fff;padding:12px 14px}
+.scard .sh b{display:block;font-size:18px}
+.scard .sh small{opacity:.92;font-size:12px}
+.scard .sb{padding:8px 10px;background:linear-gradient(180deg,#fff,var(--c2));flex:1}
+.scard .ur{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:7px 8px;border-radius:9px;font-size:13px;background:#fff;border:1px solid var(--line);margin:5px 0;cursor:pointer}
+.scard .ur:hover{border-color:var(--c)}
+.scard .ur span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.scard .ur em{font-style:normal;color:var(--mut);font-size:11px;flex:none}
+.scard .more{font-size:12px;color:var(--c);font-weight:700;padding:4px 8px}
+.scard .sf{padding:8px 10px 12px;background:var(--c2)}
+.scard .sf .b{width:100%;background:var(--c);box-shadow:0 4px 0 #0003}
 .tile b{display:block;font-size:16px;margin-bottom:4px}
 .tile small{color:var(--mut);display:block;font-size:12px}
 .b{background:linear-gradient(180deg,#e95d3c,#cf5335);box-shadow:0 5px 0 #9c3e28;transition:transform .06s,box-shadow .06s;color:#fff;border:0;padding:9px 16px;border-radius:10px;cursor:pointer;font:inherit;font-size:14px}
@@ -204,6 +234,7 @@ function render(){
   [].forEach.call($('nav').children,function(b){b.onclick=function(){if(test&&test.running&&!confirm('الاختبار شغال، تخرج منه؟'))return;go({name:b.dataset.t})}});
   var f={home:vHome,subjects:vSubjects,subject:vSubject,unit:vUnit,lesson:vLesson,bank:vBank,test:vTest,quiz:vQuiz,result:vResult,reports:vReports,name:vName}[view.name]||vHome;
   if(view.name==='lesson'&&(!DB.last||DB.last.sub!==view.sub||DB.last.unit!==view.unit||DB.last.lesson!==view.lesson)){DB.last={sub:view.sub,unit:view.unit,lesson:view.lesson};saveDB()}
+  document.body.setAttribute('data-sub',({sci:1,math:1,eng:1,soc:1,ar:1,ict:1})[view.sub]?view.sub:'');
   f();
   a11y();
 }
@@ -233,13 +264,9 @@ function vHome(){
      (a.length?'<p class="muted" style="margin:12px 0 0">'+a.length+' محاولة · متوسط درجاتك '+avg+'%</p>':'')+'</div>';
   }
   if(DB.current&&DB.current.running)h='<div class="card note"><b>عندك اختبار لسه ما خلصش: '+esc(DB.current.label)+'</b><div class="row" style="margin-top:8px"><button class="b" id="res">كمّل الاختبار</button><button class="b w" id="drop">إلغاؤه</button></div></div>'+h;
-  h+='<div class="card"><h2>المواد</h2><div class="grid">'+CATALOG.subjects.map(function(s){
-    var n=s.units.reduce(function(t,u){return t+u.lessons.length},0);
-    var qn=qsFor(s.id).filter(function(q){return q.type!=='written'}).length;
-    return '<div class="tile" data-s="'+s.id+'"><b>'+esc(s.name)+'</b><small>'+s.units.length+' وحدات · '+n+' درس · '+qn+' سؤال</small></div>';
-  }).join('')+'</div></div>';
+  h+='<div class="card"><h2>المواد</h2><div class="scards">'+CATALOG.subjects.map(function(s){return subjectCard(s,3)}).join('')+'</div></div>';
   $('app').innerHTML=h;
-  [].forEach.call(document.querySelectorAll('[data-s]'),function(t){t.onclick=function(){go({name:'subject',sub:t.dataset.s})}});
+  bindCards();
   $('startQuick').onclick=function(){go({name:'test'})};
   if($('setName'))$('setName').onclick=function(){go({name:'name'})};
   if($('cont'))$('cont').onclick=function(){go({name:'lesson',sub:DB.last.sub,unit:DB.last.unit,lesson:DB.last.lesson})};
@@ -254,15 +281,27 @@ function vName(){
 }
 
 /* ============ المواد ============ */
-function vSubjects(){
-  var h='<div class="card"><h2>المواد والوحدات</h2>';
-  CATALOG.subjects.forEach(function(s){
-    h+='<h3>'+esc(s.name)+(s.en&&s.en!==s.name?' <span class="muted">('+esc(s.en)+')</span>':'')+'</h3><div class="grid">'+
-      s.units.map(function(u,i){return '<div class="tile" data-s="'+s.id+'" data-u="'+(i+1)+'"><b>'+esc(u.name)+'</b><small>'+u.lessons.length+' درس · '+u.res.length+' ملفات</small></div>'}).join('')+'</div>';
+function subjectCard(s,max){
+  var n=s.units.reduce(function(t,u){return t+u.lessons.length},0);
+  var qn=qsFor(s.id).filter(function(q){return q.type!=='written'}).length;
+  var us=max?s.units.slice(0,max):s.units;
+  return '<div class="scard" data-s="'+s.id+'"><div class="sh"><b>'+esc(s.name)+'</b><small>'+s.units.length+' وحدات · '+n+' درس · '+qn+' سؤال</small></div><div class="sb">'+
+    us.map(function(u,i){return '<div class="ur" data-s="'+s.id+'" data-u="'+(i+1)+'" role="button" tabindex="0"><span>'+esc(u.name)+'</span><em>'+u.lessons.length+' درس</em></div>'}).join('')+
+    (max&&s.units.length>max?'<div class="more">+ '+(s.units.length-max)+' وحدات أخرى</div>':'')+
+    '</div><div class="sf"><button class="b" data-s="'+s.id+'">فتح المادة</button></div></div>';
+}
+function bindCards(){
+  [].forEach.call(document.querySelectorAll('.scard'),function(c){
+    c.onclick=function(){go({name:'subject',sub:c.dataset.s})};
+    [].forEach.call(c.querySelectorAll('.ur'),function(r){
+      var f=function(e){e.stopPropagation();go({name:'unit',sub:r.dataset.s,unit:Number(r.dataset.u)})};
+      r.onclick=f;r.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();f(e)}};
+    });
   });
-  h+='</div>';
-  $('app').innerHTML=h;
-  [].forEach.call(document.querySelectorAll('[data-u]'),function(t){t.onclick=function(){go({name:'unit',sub:t.dataset.s,unit:Number(t.dataset.u)})}});
+}
+function vSubjects(){
+  $('app').innerHTML='<div class="card"><h2>المواد والوحدات</h2><div class="scards">'+CATALOG.subjects.map(function(s){return subjectCard(s,0)}).join('')+'</div></div>';
+  bindCards();
 }
 function resRow(r){
   var tg=r.kind==='video'?'<span class="tag v">فيديو</span>':(r.kind==='exam'?'<span class="tag x">امتحان PDF</span>':'<span class="tag">PDF</span>');
